@@ -1,5 +1,6 @@
 package com.portfolio.gavin_szczesniak.projects;
 
+import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.*;
@@ -16,27 +17,30 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/projects")
 class ProjectsController {
 
-    private List<Project> projects = new ArrayList<>();
-    private final AtomicLong idCounter = new AtomicLong();
     private final JdbcClient jdbcClient;
+    ProjectsService projectsService;
 
     public ProjectsController(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
+
+        this.projectsService = new ProjectsService(jdbcClient);
     }
 
     @GetMapping("/")
-    List<Project> getAllProjects() {
-        return jdbcClient.sql("""
-            SELECT * FROM projects;
-        """).query(Project.class)
-                .list();
+    ResponseEntity<List<Project>> getAllProjects() {
+        List<Project> projects = projectsService.getAllProjects();
+
+        return ResponseEntity.ok().body(projects);
     }
 
     @GetMapping("/{id}")
-    Optional<Project> getProjectByID(@PathVariable Long id) {
-        return projects.stream()
-                .filter(p -> p.id().equals(id))
-                .findFirst();
+    ResponseEntity<Project> getProjectByID(@PathVariable Long id) {
+        if (id <= 0) ResponseEntity.badRequest();
+
+        Project proj = projectsService.getProjectByID(id);
+
+        return ResponseEntity
+                .ok().body(proj);
     }
 
     @PostMapping("/")
@@ -46,28 +50,7 @@ class ProjectsController {
             stringifiedTags = String.join(", ", project.tags());
         }
 
-        Project proj = jdbcClient.sql("""
-            INSERT INTO projects(
-                title,
-                timeline,
-                description,
-                tags,
-                status
-            ) VALUES (
-                :title,
-                :timeline,
-                :description,
-                :tags,
-                :status
-            )
-            RETURNING *
-        """).param("title", project.title())
-                .param("timeline", project.timeline())
-                .param("description", project.description())
-                .param("tags", stringifiedTags)
-                .param("status", project.status())
-                .query(Project.class)
-                .single();
+        Project proj = projectsService.createProject(project, stringifiedTags);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
