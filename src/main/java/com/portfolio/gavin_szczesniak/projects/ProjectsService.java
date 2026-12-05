@@ -1,6 +1,5 @@
 package com.portfolio.gavin_szczesniak.projects;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
