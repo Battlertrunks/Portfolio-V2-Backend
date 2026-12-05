@@ -27,12 +27,6 @@ public class ProjectsService {
     }
 
     public Project updateProject(Project project, String stringifiedTags) {
-        if (project.title().isBlank() || project.description().isBlank()) {
-            throw new IllegalArgumentException(
-                    "Project title or description cannot be empty"
-            );
-        }
-
         return projectsRepository.updateProject(project, stringifiedTags);
     }
 }
